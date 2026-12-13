@@ -1,3 +1,4 @@
+
 import OpenSeadragon from "openseadragon";
 import { useEffect, useRef } from "react";
 
@@ -8,12 +9,32 @@ function PixelMap() {
     const elementRef = useRef(null);
 
     useEffect(() => {
-        viewerRef.current = OpenSeadragon({
+        if (!elementRef.current) return;
+
+        const viewer = OpenSeadragon({
             ...openSeadragonConfig,
             element: elementRef.current,
+
+            // Deep Zoom image served by FastAPI
+            tileSources: "/api/maps/indiranagar/dzi",
+
+            // Viewer behaviour
+            showNavigator: true,
+            showNavigationControl: true,
+            visibilityRatio: 1,
+            constrainDuringPan: true,
+
+            // Animation
+            animationTime: 0.8,
+            blendTime: 0.2,
         });
 
-        return () => viewerRef.current?.destroy();
+        viewerRef.current = viewer;
+
+        return () => {
+            viewer.destroy();
+            viewerRef.current = null;
+        };
     }, []);
 
     return (
@@ -22,7 +43,8 @@ function PixelMap() {
             style={{
                 width: "100%",
                 height: "100vh",
-                background: "#e5e5e5",
+                background: "#F0EBDD",
+                overflow: "hidden",
             }}
         />
     );
