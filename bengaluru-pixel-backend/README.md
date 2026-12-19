@@ -4,7 +4,7 @@ A guide to setting up and running the Bengaluru Pixel geographic data processing
 
 The pipeline converts OpenStreetMap (OSM) geographic data into stylized 2.5D neighbourhood maps and generates Deep Zoom tiles for visualization using OpenSeadragon.
 
-For setting up the Development Environment Refer - <a href="/bengaluru-pixel-backend/Development Environment Setup.md">Development Environment Setup.md</a>
+For setting up the Development Environment Refer - <a href="/bengaluru-pixel-backend/DEVELOPMENT.md">Development Environment Setup.md</a>
 
 ---
 
