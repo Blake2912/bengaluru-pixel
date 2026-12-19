@@ -6,8 +6,6 @@ import math
 from bengaluru_pixel.renderer.models import Building
 
 
-DATA_DIR = Path("data/projected/indiranagar")
-
 DEFAULT_BUILDING_HEIGHT = 6.0
 METRES_PER_LEVEL = 3.0
 
@@ -151,10 +149,10 @@ def normalize_building(row) -> Building:
     )
 
 
-def load_buildings() -> list[Building]:
+def load_buildings(data_dir: Path) -> list[Building]:
     """Load and normalize all building footprints."""
 
-    path = DATA_DIR / "buildings.gpkg"
+    path = data_dir / "buildings.gpkg"
 
     if not path.exists():
         raise FileNotFoundError(path)
@@ -176,7 +174,9 @@ def load_buildings() -> list[Building]:
 
 
 if __name__ == "__main__":
-    buildings = load_buildings()
+    buildings = load_buildings(
+        Path("data/projected/indiranagar")
+    )
 
     print(f"Loaded buildings: {len(buildings)}")
 

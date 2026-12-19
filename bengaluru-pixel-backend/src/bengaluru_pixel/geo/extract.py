@@ -3,6 +3,7 @@ from pathlib import Path
 
 import geopandas as gpd
 from pyrosm import OSM
+import argparse
 
 
 def load_boundary(path: Path) -> gpd.GeoDataFrame:
@@ -156,9 +157,36 @@ def extract_area(
     print("Extraction completed!")
 
 
-if __name__ == "__main__":
-    extract_area(
-        pbf_path="data/raw/areas/indiranagar/indiranagar.osm.pbf",
-        boundary_path="data/areas/indiranagar/boundary.geojson",
-        output_dir="data/processed/indiranagar",
+def main():
+    parser = argparse.ArgumentParser(
+        description="Extract OSM data for a Bengaluru area"
     )
+
+    parser.add_argument(
+        "--area",
+        required=True,
+        help="Area name (e.g. indiranagar, koramangala)",
+    )
+
+    parser.add_argument(
+        "--pbf",
+        help="Optional path to the area's OSM PBF file",
+    )
+
+    args = parser.parse_args()
+
+    area = args.area.lower()
+
+    pbf_path = args.pbf or f"data/raw/areas/{area}/{area}.osm.pbf"
+    boundary_path = f"data/areas/{area}/boundary.geojson"
+    output_dir = f"data/processed/{area}"
+
+    extract_area(
+        pbf_path=pbf_path,
+        boundary_path=boundary_path,
+        output_dir=output_dir,
+    )
+
+
+if __name__ == "__main__":
+    main()

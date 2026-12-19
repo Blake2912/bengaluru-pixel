@@ -13,10 +13,8 @@ from bengaluru_pixel.renderer import palette
 from bengaluru_pixel.renderer.building_geometry import load_buildings
 from bengaluru_pixel.renderer.building_extruder import extrude_building
 from bengaluru_pixel.renderer.tree_renderer import rasterize_trees
+from bengaluru_pixel.renderer.pyramid import generate_pyramid
 
-
-DATA_DIR = Path("data/projected/indiranagar")
-OUTPUT_DIR = Path("data/rendered/indiranagar")
 
 RESOLUTION = 1.0  # metres per pixel
 
@@ -166,13 +164,13 @@ def polygon_coordinates(geometry):
 # CANVAS
 # ---------------------------------------------------------
 
-def get_canvas_bounds():
+def get_canvas_bounds(data_dir: Path):
     """Calculate common bounds across all projected layers."""
 
     bounds = []
 
     for layer in LAYERS:
-        path = DATA_DIR / f"{layer}.gpkg"
+        path = data_dir / f"{layer}.gpkg"
         gdf = gpd.read_file(path)
 
         bounds.append(gdf.total_bounds)
@@ -187,10 +185,10 @@ def get_canvas_bounds():
     return min_x, min_y, max_x, max_y
 
 
-def create_canvas():
+def create_canvas(data_dir: Path):
     """Create a shared raster canvas and affine transform."""
 
-    min_x, min_y, max_x, max_y = get_canvas_bounds()
+    min_x, min_y, max_x, max_y = get_canvas_bounds(data_dir)
 
     width = int(np.ceil((max_x - min_x) / RESOLUTION))
     height = int(np.ceil((max_y - min_y) / RESOLUTION))
@@ -213,10 +211,10 @@ def create_canvas():
 # LANDUSE
 # ---------------------------------------------------------
 
-def rasterize_landuse(width, height, transform):
+def rasterize_landuse(width, height, transform, data_dir: Path):
     """Rasterize landuse polygons into a colour image."""
 
-    gdf = gpd.read_file(DATA_DIR / "landuse.gpkg")
+    gdf = gpd.read_file(data_dir / "landuse.gpkg")
 
     colour_map = {
         "residential": palette.RESIDENTIAL,
@@ -265,10 +263,10 @@ def rasterize_landuse(width, height, transform):
 # PARKS
 # ---------------------------------------------------------
 
-def rasterize_parks(width, height, transform):
+def rasterize_parks(width, height, transform, data_dir:Path):
     """Rasterize park and playground polygons."""
 
-    gdf = gpd.read_file(DATA_DIR / "parks.gpkg")
+    gdf = gpd.read_file(data_dir / "parks.gpkg")
 
     gdf = gdf[
         gdf.geometry.notna()
@@ -302,10 +300,10 @@ def rasterize_parks(width, height, transform):
 # NATURAL FEATURES
 # ---------------------------------------------------------
 
-def rasterize_natural_polygons(width, height, transform):
+def rasterize_natural_polygons(width, height, transform, data_dir: Path):
     """Rasterize scrub and water polygon features."""
 
-    gdf = gpd.read_file(DATA_DIR / "natural.gpkg")
+    gdf = gpd.read_file(data_dir / "natural.gpkg")
 
     polygons = gdf[
         gdf.geometry.notna()
@@ -345,7 +343,7 @@ def rasterize_natural_polygons(width, height, transform):
 # ROADS
 # ---------------------------------------------------------
 
-def rasterize_roads(width, height, transform):
+def rasterize_roads(width, height, transform, data_dir:Path):
     """
     Rasterize roads using OSM highway classifications.
 
@@ -353,7 +351,7 @@ def rasterize_roads(width, height, transform):
     so major roads remain visually prominent at intersections.
     """
 
-    gdf = gpd.read_file(DATA_DIR / "roads.gpkg")
+    gdf = gpd.read_file(data_dir / "roads.gpkg")
 
     image = np.zeros((height, width, 3), dtype=np.uint8)
     road_mask = np.zeros((height, width), dtype=bool)
@@ -413,7 +411,7 @@ def rasterize_roads(width, height, transform):
 # 2.5D BUILDING RENDERER
 # ---------------------------------------------------------
 
-def rasterize_extruded_buildings(width, height, transform):
+def rasterize_extruded_buildings(width, height, transform, data_dir:Path):
     """
     Render 2.5D buildings into a transparent RGBA image.
 
@@ -427,7 +425,7 @@ def rasterize_extruded_buildings(width, height, transform):
     screen-space centroid Y coordinate.
     """
 
-    buildings = load_buildings()
+    buildings = load_buildings(data_dir)
 
     roof_colors = {
         "default": palette.BUILDING_DEFAULT,
@@ -556,14 +554,14 @@ def rasterize_extruded_buildings(width, height, transform):
 # OPTIONAL FLAT BUILDING RENDERER
 # ---------------------------------------------------------
 
-def rasterize_buildings(width, height, transform):
+def rasterize_buildings(width, height, transform, data_dir:Path):
     """
     Rasterize flat building footprints.
 
     Retained as a fallback for comparing the 2.5D renderer.
     """
 
-    gdf = gpd.read_file(DATA_DIR / "buildings.gpkg")
+    gdf = gpd.read_file(data_dir / "buildings.gpkg")
 
     gdf = gdf[
         gdf.geometry.notna()
@@ -634,59 +632,49 @@ def rasterize_buildings(width, height, transform):
 # MAIN COMPOSITOR
 # ---------------------------------------------------------
 
-def main():
 
-    OUTPUT_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+def main(area: str = "indiranagar"):
+    data_dir = Path("data/projected") / area
+    output_dir = Path("data/rendered") / area
 
-    width, height, transform = create_canvas()
+    if not data_dir.is_dir():
+        raise FileNotFoundError(
+            f"Projected data directory not found: {data_dir}"
+        )
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    print(f"Rendering area: {area}")
+    print(f"Input directory: {data_dir}")
+    print(f"Output directory: {output_dir}")
+
+    width, height, transform = create_canvas(data_dir)
 
     print("\nRendering ground layers...")
 
     landuse = rasterize_landuse(
-        width,
-        height,
-        transform,
+        width, height, transform, data_dir
     )
 
     natural = rasterize_natural_polygons(
-        width,
-        height,
-        transform,
+        width, height, transform, data_dir
     )
 
     parks = rasterize_parks(
-        width,
-        height,
-        transform,
+        width, height, transform, data_dir
     )
 
     roads, roads_mask = rasterize_roads(
-        width,
-        height,
-        transform,
+        width, height, transform, data_dir
     )
-
-    
-    # -----------------------------------------------------
-    # Composite ground layers.
-    # -----------------------------------------------------
 
     composite = landuse.copy()
 
-    # Natural features and parks.
     for layer in [natural, parks]:
         mask = np.any(layer != 0, axis=2)
         composite[mask] = layer[mask]
 
-    # Roads.
     composite[roads_mask] = roads[roads_mask]
-
-    # -----------------------------------------------------
-    # Render trees.
-    # -----------------------------------------------------
 
     print("\nRendering trees...")
 
@@ -694,20 +682,11 @@ def main():
         width,
         height,
         transform,
+        data_dir,
     )
 
     base_image = Image.fromarray(composite).convert("RGBA")
-
-    # Trees are placed above the ground and roads,
-    # but below buildings.
-    base_image = Image.alpha_composite(
-        base_image,
-        tree_layer,
-    )
-
-    # -----------------------------------------------------
-    # Render 2.5D buildings.
-    # -----------------------------------------------------
+    base_image = Image.alpha_composite(base_image, tree_layer)
 
     print("\nRendering 2.5D buildings...")
 
@@ -715,6 +694,7 @@ def main():
         width,
         height,
         transform,
+        data_dir,
     )
 
     final_image = Image.alpha_composite(
@@ -722,12 +702,12 @@ def main():
         building_layer,
     ).convert("RGB")
 
-    # -----------------------------------------------------
-    # Save output.
-    # -----------------------------------------------------
-
-    output_path = OUTPUT_DIR / "base_map.png"
+    output_path = output_dir / "base_map.png"
     final_image.save(output_path)
+
+    print("\nGenerating Deep Zoom pyramid...")
+    
+    generate_pyramid(area)
 
     building_alpha = np.array(
         building_layer.getchannel("A")
@@ -744,5 +724,16 @@ def main():
 
 
 
+
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Render a Bengaluru Pixel map")
+    parser.add_argument(
+        "--area",
+        default="indiranagar",
+        help="Area to render (e.g. indiranagar, koramangala)",
+    )
+
+    args = parser.parse_args()
+    main(args.area)
