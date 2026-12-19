@@ -127,7 +127,22 @@ def classify_area(data_dir: str, output_dir: str):
 
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Classify geographic features for a Bengaluru area"
+    )
+
+    parser.add_argument(
+        "--area",
+        required=True,
+        help="Area name (e.g. indiranagar, koramangala)",
+    )
+
+    args = parser.parse_args()
+    area = args.area.lower()
+
     classify_area(
-        "data/processed/indiranagar",
-        "data/classified/indiranagar",
+        f"data/processed/{area}",
+        f"data/classified/{area}",
     )

@@ -5,23 +5,25 @@ import math
 from PIL import Image
 
 
-INPUT_PATH = Path("data/rendered/indiranagar/base_map.png")
-OUTPUT_DIR = Path("data/rendered/indiranagar/tiles")
 
 TILE_SIZE = 256
 OVERLAP = 1
 IMAGE_FORMAT = "png"
 
 
-def generate_pyramid():
-    if not INPUT_PATH.exists():
+def generate_pyramid(area: str):
+
+    input_path = Path("data/rendered") / area / "base_map.png"
+    output_dir = Path("data/rendered") / area / "tiles"
+
+    if not input_path.exists():
         raise FileNotFoundError(
-            f"Input image not found: {INPUT_PATH}"
+            f"Input image not found: {input_path}"
         )
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
-    image = Image.open(INPUT_PATH).convert("RGB")
+    image = Image.open(input_path).convert("RGB")
 
     width, height = image.size
 
@@ -32,7 +34,7 @@ def generate_pyramid():
 
     print(f"Maximum zoom level: {max_level}")
 
-    tile_directory = OUTPUT_DIR / "base_map_files"
+    tile_directory = output_dir / "base_map_files"
     tile_directory.mkdir(parents=True, exist_ok=True)
 
     # Generate every level from lowest resolution to highest.
@@ -114,7 +116,7 @@ def generate_pyramid():
 </Image>
 """
 
-    dzi_path = OUTPUT_DIR / "base_map.dzi"
+    dzi_path = output_dir / "base_map.dzi"
     dzi_path.write_text(dzi_content, encoding="utf-8")
 
     print("\nDeep Zoom generation completed.")
@@ -123,4 +125,13 @@ def generate_pyramid():
 
 
 if __name__ == "__main__":
-    generate_pyramid()
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Generate Deep Zoom image tiles"
+    )
+    parser.add_argument("--area", required=True)
+
+    args = parser.parse_args()
+
+    generate_pyramid(args.area.lower())

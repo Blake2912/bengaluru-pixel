@@ -9,8 +9,6 @@ from shapely.ops import unary_union
 from bengaluru_pixel.renderer import palette
 
 
-DATA_DIR = Path("data/projected/indiranagar")
-
 # Base canopy radii in pixels at 1 m/px.
 TREE_RADII = {
     "tree": 3.8,
@@ -40,10 +38,10 @@ def hex_to_rgb(value):
     )
 
 
-def get_park_union():
+def get_park_union(data_dir: Path):
     """Return the union of all park polygons."""
 
-    parks = gpd.read_file(DATA_DIR / "parks.gpkg")
+    parks = gpd.read_file(data_dir / "parks.gpkg")
 
     parks = parks[
         parks.geometry.notna()
@@ -134,7 +132,7 @@ def draw_tree_canopy(
     )
 
 
-def rasterize_trees(width, height, transform):
+def rasterize_trees(width, height, transform, data_dir: Path):
     """
     Render mapped trees into a transparent RGBA layer.
 
@@ -142,7 +140,7 @@ def rasterize_trees(width, height, transform):
     Trees outside parks use the roadside canopy scale.
     """
 
-    natural = gpd.read_file(DATA_DIR / "natural.gpkg")
+    natural = gpd.read_file(data_dir / "natural.gpkg")
 
     points = natural[
         natural.geometry.notna()
@@ -151,7 +149,7 @@ def rasterize_trees(width, height, transform):
         & natural["natural"].isin(TREE_RADII)
     ].copy()
 
-    park_union = get_park_union()
+    park_union = get_park_union(data_dir)
 
     inverse_transform = ~transform
 

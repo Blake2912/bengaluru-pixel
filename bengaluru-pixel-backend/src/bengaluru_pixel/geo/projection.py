@@ -3,10 +3,6 @@ from pathlib import Path
 
 import geopandas as gpd
 
-
-SOURCE_DIR = Path("data/processed/indiranagar")
-OUTPUT_DIR = Path("data/projected/indiranagar")
-
 TARGET_CRS = "EPSG:32643"
 
 LAYERS = [
@@ -18,9 +14,9 @@ LAYERS = [
 ]
 
 
-def project_layer(name: str) -> None:
-    input_path = SOURCE_DIR / f"{name}.geojson"
-    output_path = OUTPUT_DIR / f"{name}.gpkg"
+def project_layer(name: str, source_dir: Path, output_dir: Path) -> None:
+    input_path = source_dir / f"{name}.geojson"
+    output_path = output_dir / f"{name}.gpkg"
 
     if not input_path.exists():
         raise FileNotFoundError(input_path)
@@ -60,7 +56,7 @@ def project_layer(name: str) -> None:
         & ~projected.geometry.is_empty
     ].copy()
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     # Allow the script to be rerun.
     if output_path.exists():
@@ -80,12 +76,28 @@ def project_layer(name: str) -> None:
     print(f"Saved: {output_path}")
 
 
-def project_area() -> None:
-    for layer in LAYERS:
-        project_layer(layer)
+def project_area(area: str) -> None:
+    source_dir = Path("data/processed") / area
+    output_dir = Path("data/projected") / area
 
-    print("\nAll layers projected successfully!")
+    if not source_dir.is_dir():
+        raise FileNotFoundError(source_dir)
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    for layer in LAYERS:
+        project_layer(layer, source_dir, output_dir)
+
+    print(f"\nAll layers projected successfully for {area}!")
 
 
 if __name__ == "__main__":
-    project_area()
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Project geographic layers"
+    )
+    parser.add_argument("--area", required=True)
+
+    args = parser.parse_args()
+    project_area(args.area.lower())
